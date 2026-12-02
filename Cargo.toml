@@ -34,9 +34,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 tracy-client = { version = "0.18.5", default-features = false }
 
 [workspace.dependencies.smithay]
-# version = "0.4.1"
-git = "https://github.com/Smithay/smithay.git"
-rev = "54cf9c10fe214066f2e69f43784aafde0d921682"
+path = "/home/kaif/smithay"
 default-features = false
 
 [workspace.dependencies.smithay-drm-extras]
@@ -182,9 +180,11 @@ dinit = []
 workspace = true
 
 [profile.release]
-debug = "line-tables-only"
+debug = false
 overflow-checks = true
-lto = "thin"
+lto = "fat"
+opt-level = 3
+codegen-units = 1
 
 [profile.release.package.niri-config]
 # knuffel with chomsky generates a metric ton of debuginfo.
@@ -243,3 +243,6 @@ assets = [
         "644",
     ],
 ]
+
+[patch.crates-io]
+smithay = { path = "/home/kaif/smithay" }

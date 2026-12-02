@@ -292,6 +292,13 @@ fn render(scale: f64, text_renderer: *mut TextRenderer) -> anyhow::Result<Memory
     Ok(buffer)
 }
 
+fn text(_markup: bool) -> String {
+    format!(
+        "Are you sure you want to exit niri?\n\n\
+         Press Enter to confirm."
+    )
+}
+
 #[cfg(feature = "dbus")]
 pub fn a11y_node() -> accesskit::Node {
     let mut node = accesskit::Node::new(accesskit::Role::AlertDialog);

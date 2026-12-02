@@ -551,24 +551,33 @@ pub fn baba_is_float_offset(now: Duration, view_height: f64) -> f64 {
 #[cfg(feature = "dbus")]
 pub fn show_screenshot_notification(image_path: Option<&Path>) -> anyhow::Result<()> {
     use std::collections::HashMap;
+    use std::fmt::Write;
+    use std::os::unix::ffi::OsStrExt;
 
-    use pango::glib;
     use zbus::zvariant;
 
     let conn = zbus::blocking::Connection::session()?;
 
     // Try to add the screenshot as an image if possible.
     let mut image_url = None;
+
     if let Some(path) = image_path {
         match path.canonicalize() {
-            Ok(path) => match glib::filename_to_uri(path, None) {
-                Ok(url) => {
-                    image_url = Some(url);
+            Ok(path) => {
+                let mut url = String::from("file://");
+
+                for &byte in path.as_os_str().as_bytes() {
+                    if byte.is_ascii_alphanumeric()
+                        || matches!(byte, b'/' | b'-' | b'_' | b'.' | b'~')
+                    {
+                        url.push(byte as char);
+                    } else {
+                        write!(url, "%{byte:02X}")?;
+                    }
                 }
-                Err(err) => {
-                    warn!("error converting screenshot path to file url: {err:?}");
-                }
-            },
+
+                image_url = Some(url);
+            }
             Err(err) => {
                 warn!("error canonicalizing screenshot path: {err:?}");
             }
@@ -585,7 +594,7 @@ pub fn show_screenshot_notification(image_path: Option<&Path>) -> anyhow::Result
         &(
             "niri",
             0u32,
-            image_url.as_ref().map(|url| url.as_str()).unwrap_or(""),
+            image_url.as_deref().unwrap_or(""),
             "Screenshot captured",
             "You can paste the image from the clipboard.",
             actions,
