@@ -124,7 +124,9 @@ use wayland_server::protocol::wl_output::WlOutput;
 use crate::a11y::A11y;
 use crate::animation::Clock;
 use crate::backend::tty::SurfaceDmabufFeedback;
-use crate::backend::{Backend, Headless, RenderResult, Tty, Winit};
+#[cfg(feature = "winit")]
+use crate::backend::Winit;
+use crate::backend::{Backend, Headless, RenderResult, Tty};
 use crate::cursor::{CursorManager, CursorTextureCache, RenderCursor, XCursor};
 #[cfg(feature = "dbus")]
 use crate::dbus::freedesktop_locale1::Locale1ToNiri;
@@ -451,7 +453,7 @@ pub struct Niri {
 
     // State that we last sent to the logind LockedHint.
     pub locked_hint: Option<bool>,
-    
+
     pub text_renderer: *mut TextRenderer,
     pub screenshot_ui: ScreenshotUi,
     pub config_error_notification: ConfigErrorNotification,
@@ -800,8 +802,19 @@ impl State {
             let headless = Headless::new();
             Backend::Headless(headless)
         } else if has_display {
-            let winit = Winit::new(config.clone(), event_loop.clone())?;
-            Backend::Winit(winit)
+            #[cfg(feature = "winit")]
+            {
+                let winit = Winit::new(config.clone(), event_loop.clone())?;
+                Backend::Winit(winit)
+            }
+
+            #[cfg(not(feature = "winit"))]
+            {
+                return Err(
+        "a display backend was requested, but Niri was built without the `winit` feature"
+            .into(),
+    );
+            }
         } else {
             let tty = Tty::new(config.clone(), event_loop.clone())
                 .context("error initializing the TTY backend")?;
@@ -2288,9 +2301,14 @@ impl State {
         self.cancel_pointing_grabs();
 
         self.backend.with_primary_renderer(|renderer| {
-            self.niri
-                .screenshot_ui
-                .open(renderer, screenshots, default_output, show_pointer, path, self.niri.text_renderer)
+            self.niri.screenshot_ui.open(
+                renderer,
+                screenshots,
+                default_output,
+                show_pointer,
+                path,
+                self.niri.text_renderer,
+            )
         });
 
         self.niri
@@ -2817,7 +2835,8 @@ impl Niri {
             hotkey_overlay.show();
         }
 
-        let exit_confirm_dialog = ExitConfirmDialog::new(animation_clock.clone(), config.clone(), text_renderer);
+        let exit_confirm_dialog =
+            ExitConfirmDialog::new(animation_clock.clone(), config.clone(), text_renderer);
 
         #[cfg(feature = "dbus")]
         let global_shortcuts = GlobalShortcutsPortalBinds::new();

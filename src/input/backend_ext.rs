@@ -1,5 +1,6 @@
 use ::input as libinput;
 use smithay::backend::input;
+#[cfg(feature = "winit")]
 use smithay::backend::winit::WinitVirtualDevice;
 use smithay::output::Output;
 use smithay::wayland::virtual_keyboard::VirtualKeyboardDevice;
@@ -30,7 +31,7 @@ impl NiriInputDevice for libinput::Device {
         None
     }
 }
-
+#[cfg(feature = "winit")]
 impl NiriInputDevice for WinitVirtualDevice {
     fn output(&self, _state: &State) -> Option<Output> {
         // FIXME: we should be returning the single output that the winit backend creates,

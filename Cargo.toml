@@ -80,6 +80,8 @@ fastrand = "2.5.0"
 futures-util = { version = "0.3", default-features = false, features = [
     "std",
     "io",
+    "async-await",
+    "async-await-macro",
 ] }
 git-version = "0.3.9"
 glam = "0.33"
@@ -129,10 +131,8 @@ features = [
     "backend_libinput",
     "backend_session_libseat",
     "backend_udev",
-    "backend_winit",
     "desktop",
     "renderer_gl",
-    "renderer_pixman",
     "renderer_multi",
     "use_system_lib",
     "wayland_frontend",
@@ -152,7 +152,8 @@ xshell = "0.2.7"
 pkg-config = "0.3"
 
 [features]
-default = ["dbus", "systemd", "xdp-gnome-screencast"]
+default = ["dinit"]
+winit = ["smithay/backend_winit"]
 # Enables D-Bus support (serve various freedesktop and GNOME interfaces, accessibility tree, power button handling).
 dbus = ["dep:zbus", "dep:async-io", "dep:accesskit", "dep:accesskit_unix"]
 # Enables systemd integration (global environment, apps in transient scopes).

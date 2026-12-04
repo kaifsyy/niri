@@ -15,7 +15,10 @@ use crate::utils::id::IdCounter;
 pub mod tty;
 pub use tty::Tty;
 
+#[cfg(feature = "winit")]
 pub mod winit;
+
+#[cfg(feature = "winit")]
 pub use winit::Winit;
 
 pub mod headless;
@@ -24,6 +27,7 @@ pub use headless::Headless;
 #[allow(clippy::large_enum_variant)]
 pub enum Backend {
     Tty(Tty),
+    #[cfg(feature = "winit")]
     Winit(Winit),
     Headless(Headless),
 }
@@ -60,6 +64,7 @@ impl Backend {
         let _span = tracy_client::span!("Backend::init");
         match self {
             Backend::Tty(tty) => tty.init(niri),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.init(niri),
             Backend::Headless(headless) => headless.init(niri),
         }
@@ -68,6 +73,7 @@ impl Backend {
     pub fn seat_name(&self) -> String {
         match self {
             Backend::Tty(tty) => tty.seat_name(),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.seat_name(),
             Backend::Headless(headless) => headless.seat_name(),
         }
@@ -79,6 +85,7 @@ impl Backend {
     ) -> Option<T> {
         match self {
             Backend::Tty(tty) => tty.with_primary_renderer(f),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.with_primary_renderer(f),
             Backend::Headless(headless) => headless.with_primary_renderer(f),
         }
@@ -91,6 +98,7 @@ impl Backend {
     pub fn primary_render_node(&mut self) -> Option<DrmNode> {
         match self {
             Backend::Tty(tty) => tty.primary_render_node(),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.primary_render_node(),
             Backend::Headless(headless) => headless.primary_render_node(),
         }
@@ -104,6 +112,7 @@ impl Backend {
     ) -> RenderResult {
         match self {
             Backend::Tty(tty) => tty.render(niri, output, target_presentation_time),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.render(niri, output),
             Backend::Headless(headless) => headless.render(niri, output),
         }
@@ -111,6 +120,7 @@ impl Backend {
 
     pub fn mod_key(&self, config: &Config) -> ModKey {
         match self {
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => config.input.mod_key_nested.unwrap_or({
                 if let Some(ModKey::Alt) = config.input.mod_key {
                     ModKey::Super
@@ -118,6 +128,7 @@ impl Backend {
                     ModKey::Alt
                 }
             }),
+
             Backend::Tty(_) | Backend::Headless(_) => config.input.mod_key.unwrap_or(ModKey::Super),
         }
     }
@@ -125,6 +136,7 @@ impl Backend {
     pub fn change_vt(&mut self, vt: i32) {
         match self {
             Backend::Tty(tty) => tty.change_vt(vt),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => (),
             Backend::Headless(_) => (),
         }
@@ -133,6 +145,7 @@ impl Backend {
     pub fn suspend(&mut self) {
         match self {
             Backend::Tty(tty) => tty.suspend(),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => (),
             Backend::Headless(_) => (),
         }
@@ -141,6 +154,7 @@ impl Backend {
     pub fn toggle_debug_tint(&mut self) {
         match self {
             Backend::Tty(tty) => tty.toggle_debug_tint(),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.toggle_debug_tint(),
             Backend::Headless(_) => (),
         }
@@ -149,6 +163,7 @@ impl Backend {
     pub fn import_dmabuf(&mut self, dmabuf: &Dmabuf) -> bool {
         match self {
             Backend::Tty(tty) => tty.import_dmabuf(dmabuf),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.import_dmabuf(dmabuf),
             Backend::Headless(headless) => headless.import_dmabuf(dmabuf),
         }
@@ -157,6 +172,7 @@ impl Backend {
     pub fn early_import(&mut self, surface: &WlSurface) {
         match self {
             Backend::Tty(tty) => tty.early_import(surface),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => (),
             Backend::Headless(_) => (),
         }
@@ -165,6 +181,7 @@ impl Backend {
     pub fn ipc_outputs(&self) -> Arc<Mutex<IpcOutputMap>> {
         match self {
             Backend::Tty(tty) => tty.ipc_outputs(),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.ipc_outputs(),
             Backend::Headless(headless) => headless.ipc_outputs(),
         }
@@ -184,6 +201,7 @@ impl Backend {
     pub fn set_monitors_active(&mut self, active: bool) {
         match self {
             Backend::Tty(tty) => tty.set_monitors_active(active),
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.set_monitors_active(active),
             Backend::Headless(_) => (),
         }
@@ -192,6 +210,7 @@ impl Backend {
     pub fn is_active(&self) -> bool {
         match self {
             Backend::Tty(tty) => tty.is_active(),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => true,
             Backend::Headless(_) => true,
         }
@@ -200,6 +219,7 @@ impl Backend {
     pub fn set_output_on_demand_vrr(&mut self, niri: &mut Niri, output: &Output, enable_vrr: bool) {
         match self {
             Backend::Tty(tty) => tty.set_output_on_demand_vrr(niri, output, enable_vrr),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => (),
             Backend::Headless(_) => (),
         }
@@ -208,6 +228,7 @@ impl Backend {
     pub fn update_ignored_nodes_config(&mut self, niri: &mut Niri) {
         match self {
             Backend::Tty(tty) => tty.update_ignored_nodes_config(niri),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => (),
             Backend::Headless(_) => (),
         }
@@ -216,6 +237,7 @@ impl Backend {
     pub fn on_output_config_changed(&mut self, niri: &mut Niri) {
         match self {
             Backend::Tty(tty) => tty.on_output_config_changed(niri),
+            #[cfg(feature = "winit")]
             Backend::Winit(_) => (),
             Backend::Headless(_) => (),
         }
@@ -223,6 +245,7 @@ impl Backend {
 
     pub fn set_host_cursor_visible(&mut self, visible: bool) {
         match self {
+            #[cfg(feature = "winit")]
             Backend::Winit(winit) => winit.set_cursor_visible(visible),
             Backend::Tty(_) | Backend::Headless(_) => (),
         }
@@ -244,6 +267,7 @@ impl Backend {
         }
     }
 
+    #[cfg(feature = "winit")]
     pub fn winit(&mut self) -> &mut Winit {
         if let Self::Winit(v) = self {
             v
